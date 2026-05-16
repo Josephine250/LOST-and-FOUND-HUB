@@ -1,21 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import API_BASE from '../api';
 
 function ItemList() {
-  const [items, setItems] = useState([]);
+  const [items, setItems]   = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all'); // 'all', 'lost', 'found'
+  const [filter, setFilter] = useState('all'); // 'all' | 'lost' | 'found'
   const [search, setSearch] = useState('');
 
   useEffect(() => {
     setLoading(true);
-    axios.get('http://127.0.0.1:8000/api/items/')
+    axios.get(`${API_BASE}/items/`)
       .then(res => {
-        setItems(res.data);
+        const data = res.data;
+        setItems(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch(err => {
-        console.error(err);
+        console.error('Failed to fetch items:', err);
+        setItems([]);
         setLoading(false);
       });
   }, []);
@@ -26,12 +29,15 @@ function ItemList() {
   };
 
   const filteredItems = items.filter(item => {
-    const matchesFilter = filter === 'all' || 
-                         (filter === 'found' && item.is_found) || 
-                         (filter === 'lost' && !item.is_found);
-    const matchesSearch = item.title.toLowerCase().includes(search.toLowerCase()) ||
-                         item.location.toLowerCase().includes(search.toLowerCase());
-    return matchesFilter && matchesSearch;
+    const matchesFilter =
+      filter === 'all' ||
+      (filter === 'found' && item.is_found) ||
+      (filter === 'lost'  && !item.is_found);
+
+    const titleMatch    = (item.title    || '').toLowerCase().includes(search.toLowerCase());
+    const locationMatch = (item.location || '').toLowerCase().includes(search.toLowerCase());
+
+    return matchesFilter && (titleMatch || locationMatch);
   });
 
   if (loading) {
@@ -57,34 +63,19 @@ function ItemList() {
       <div className="feed-controls">
         <div className="search-wrap">
           <span className="search-icon">🔍</span>
-          <input 
-            type="text" 
-            placeholder="Search items or locations..." 
+          <input
+            type="text"
+            placeholder="Search items or locations..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="search-input"
           />
         </div>
-        
+
         <div className="feed-filters">
-          <button 
-            className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
-            onClick={() => setFilter('all')}
-          >
-            All Items
-          </button>
-          <button 
-            className={`filter-btn ${filter === 'lost' ? 'active' : ''}`}
-            onClick={() => setFilter('lost')}
-          >
-            Lost
-          </button>
-          <button 
-            className={`filter-btn ${filter === 'found' ? 'active' : ''}`}
-            onClick={() => setFilter('found')}
-          >
-            Found
-          </button>
+          <button className={`filter-btn ${filter === 'all'   ? 'active' : ''}`} onClick={() => setFilter('all')}>All Items</button>
+          <button className={`filter-btn ${filter === 'lost'  ? 'active' : ''}`} onClick={() => setFilter('lost')}>Lost</button>
+          <button className={`filter-btn ${filter === 'found' ? 'active' : ''}`} onClick={() => setFilter('found')}>Found</button>
         </div>
       </div>
 
@@ -93,7 +84,7 @@ function ItemList() {
           filteredItems.map(item => (
             <div key={item.id} className={`big-item-card ${item.is_found ? 'found-style' : 'lost-style'}`}>
               <div className="card-badge">{item.is_found ? 'FOUND' : 'LOST'}</div>
-              
+
               <div className="card-image-wrap">
                 {item.image ? (
                   <img src={item.image} alt={item.title} className="card-img" />
@@ -107,7 +98,7 @@ function ItemList() {
                 <h3>{item.title}</h3>
                 <p className="card-loc">📍 {item.location}</p>
                 <p className="card-desc">{item.description}</p>
-                
+
                 <div className="card-footer">
                   <div className="card-meta">
                     <span className="card-date">{formatDate(item.created_at)}</span>
@@ -124,7 +115,11 @@ function ItemList() {
           <div className="no-data">
             <div className="no-data-icon">🏜️</div>
             <p>No items found matching your criteria.</p>
-            <button className="filter-btn" onClick={() => {setFilter('all'); setSearch('');}} style={{ marginTop: '20px' }}>
+            <button
+              className="filter-btn"
+              onClick={() => { setFilter('all'); setSearch(''); }}
+              style={{ marginTop: '20px' }}
+            >
               Clear Filters
             </button>
           </div>

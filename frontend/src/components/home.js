@@ -1,14 +1,16 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import ItemList from './ItemList';
+import API_BASE from '../api';
 
-function Home({ token, setToken }) {
+function Home({ token, setToken, username, setUsername }) {
   const navigate = useNavigate();
-  const username = localStorage.getItem('username');
+  const displayName = username || localStorage.getItem('username');
 
   const handleSelection = (type) => {
-    if (!token) {
-      // Save where the user wanted to go so we can redirect after login
+    const currentToken = localStorage.getItem('token') || token;
+    if (!currentToken) {
       localStorage.setItem('redirect_type', type);
       navigate('/login');
     } else {
@@ -16,10 +18,18 @@ function Home({ token, setToken }) {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await axios.post(`${API_BASE}/logout/`, {}, {
+        headers: { Authorization: `Token ${token}` },
+      });
+    } catch (_) {
+      // Clear client session even if server call fails
+    }
     localStorage.removeItem('token');
     localStorage.removeItem('username');
     setToken(null);
+    if (setUsername) setUsername(null);
     navigate('/');
   };
 
@@ -37,8 +47,10 @@ function Home({ token, setToken }) {
             <button className="btn-logout" onClick={() => navigate('/my-items')} style={{ marginRight: '10px', borderColor: 'var(--accent)' }}>
               My Reports
             </button>
-            <div className="nav-avatar">{username ? username[0].toUpperCase() : '?'}</div>
-            <span>{username}</span>
+            <div className="nav-avatar">
+              {displayName ? displayName[0].toUpperCase() : 'U'}
+            </div>
+            <span>{displayName || 'Member'}</span>
             <button className="btn-logout" onClick={handleLogout}>Logout</button>
           </div>
         ) : (
@@ -65,7 +77,6 @@ function Home({ token, setToken }) {
 
       {/* ── CARDS ── */}
       <div className="choice-container">
-        {/* LOST CARD */}
         <div
           className="mega-card lost-card"
           id="card-lost"
@@ -82,7 +93,6 @@ function Home({ token, setToken }) {
           </button>
         </div>
 
-        {/* FOUND CARD */}
         <div
           className="mega-card found-card"
           id="card-found"
@@ -123,7 +133,6 @@ function Home({ token, setToken }) {
             Recent Reports <span>Live Feed</span>
           </h2>
         </div>
-        
         <ItemList />
       </section>
 

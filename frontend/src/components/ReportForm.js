@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import API_BASE from '../api';
 
 const CATEGORIES = [
   { value: 'electronics', label: '💻 Electronics' },
@@ -56,11 +57,11 @@ function ReportForm() {
     data.append('category',    form.category);
     data.append('description', form.description);
     data.append('location',    form.location);
-    data.append('is_found',    !isLost);            // True = found, False = lost
+    data.append('is_found',    !isLost);
     if (image) data.append('image', image);
 
     try {
-      await axios.post('http://127.0.0.1:8000/api/items/', data, {
+      await axios.post(`${API_BASE}/items/`, data, {
         headers: {
           'Content-Type':  'multipart/form-data',
           'Authorization': `Token ${token}`,
@@ -102,12 +103,10 @@ function ReportForm() {
   return (
     <div className="report-wrapper">
       <div className="report-card">
-        {/* Back */}
         <button className="btn-back" onClick={() => navigate('/')}>
           ← Back to Home
         </button>
 
-        {/* Header */}
         <div className="report-header">
           <div className={`report-type-badge ${isLost ? 'badge-lost' : 'badge-found'}`}>
             {isLost ? '🔍 Lost Item Report' : '🎁 Found Item Report'}
@@ -120,17 +119,12 @@ function ReportForm() {
           </p>
         </div>
 
-        {/* Error */}
         {error && <div className="auth-error" style={{ marginBottom: '20px' }}>⚠ {error}</div>}
 
-        {/* Form */}
         <form className="report-form" onSubmit={handleSubmit} encType="multipart/form-data">
-          {/* Title & Category */}
           <div className="form-row">
             <div className="form-field">
-              <label className="form-label" htmlFor="report-title">
-                Item Name *
-              </label>
+              <label className="form-label" htmlFor="report-title">Item Name *</label>
               <input
                 id="report-title"
                 className="form-input"
@@ -158,7 +152,6 @@ function ReportForm() {
             </div>
           </div>
 
-          {/* Location */}
           <div className="form-field">
             <label className="form-label" htmlFor="report-location">
               {isLost ? 'Where did you lose it? *' : 'Where did you find it? *'}
@@ -174,11 +167,8 @@ function ReportForm() {
             />
           </div>
 
-          {/* Description */}
           <div className="form-field">
-            <label className="form-label" htmlFor="report-description">
-              Description *
-            </label>
+            <label className="form-label" htmlFor="report-description">Description *</label>
             <textarea
               id="report-description"
               className="form-textarea"
@@ -189,7 +179,6 @@ function ReportForm() {
             />
           </div>
 
-          {/* Image Upload */}
           <div className="form-field">
             <label className="form-label">Photo (Optional)</label>
             <div className="file-upload-area">
@@ -206,7 +195,6 @@ function ReportForm() {
             </div>
           </div>
 
-          {/* Submit */}
           <button
             id="report-submit"
             className={`report-submit ${isLost ? 'submit-lost' : 'submit-found'}`}

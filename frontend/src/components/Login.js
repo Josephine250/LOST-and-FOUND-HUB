@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import API_BASE from '../api';
 
-function Login({ setToken }) {
+function Login({ setToken, setUsername }) {
   const navigate = useNavigate();
   const [mode, setMode]       = useState('login');   // 'login' | 'register'
   const [loading, setLoading] = useState(false);
@@ -46,16 +47,17 @@ function Login({ setToken }) {
         username: form.username,
         password: form.password,
         email:    mode === 'register' ? form.email : undefined,
-        mode:     mode, // Explicitly tell the backend if we are logging in or registering
+        mode:     mode,
       };
 
-      const res = await axios.post('http://127.0.0.1:8000/api/auth/', payload);
+      const res = await axios.post(`${API_BASE}/auth/`, payload);
       const { token, username, is_new_user } = res.data;
 
-      // Persist credentials
+      const finalUsername = username || form.username;
       localStorage.setItem('token', token);
-      localStorage.setItem('username', username);
+      localStorage.setItem('username', finalUsername);
       setToken(token);
+      if (setUsername) setUsername(finalUsername);
 
       if (is_new_user) {
         setSuccess('Account created! Welcome to the community.');
@@ -63,18 +65,22 @@ function Login({ setToken }) {
         setSuccess('Logged in successfully! Redirecting…');
       }
 
-      // Go back to the report type the user originally clicked
       setTimeout(() => {
-        const redirectType = localStorage.getItem('redirect_type');
-        localStorage.removeItem('redirect_type');
-        if (redirectType) {
-          navigate(`/report/${redirectType}`);
+        const redirectTo = localStorage.getItem('redirect_type');
+        if (redirectTo) {
+          localStorage.removeItem('redirect_type');
+          navigate(`/report/${redirectTo}`);
         } else {
           navigate('/');
         }
-      }, 1200);
+      }, 1000);
+
     } catch (err) {
-      const msg = err.response?.data?.error || 'Authentication failed. Please check your credentials.';
+      const data = err.response?.data;
+      const msg =
+        (typeof data === 'object' && data?.error) ||
+        (typeof data === 'string' && data) ||
+        `Authentication failed (${err.response?.status ?? 'network error'}). Please try again.`;
       setError(msg);
     } finally {
       setLoading(false);

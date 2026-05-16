@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import API_BASE from './api';
 
 function Suggestions({ itemId }) {
   const [matches, setMatches] = useState([]);
 
   useEffect(() => {
     const fetchMatches = async () => {
-      const res = await axios.get(`http://127.0.0.1:8000/api/items/${itemId}/suggestions/`);
+      const res = await axios.get(`${API_BASE}/suggestions.php?id=${itemId}`);
       setMatches(res.data);
     };
     if (itemId) fetchMatches();
